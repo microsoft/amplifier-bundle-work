@@ -23,34 +23,20 @@ selected by its absolute `bundle.md` path.
 
 The root contributes tool modules including `apply_patch`, `delegate`,
 `read_transcript`, `load_skill`, managed `bash`, `tool_exec`, `web_search` and `web_fetch`.
-Modules may expose more than one callable tool. It also includes the portable
-UI-use behavior for bounded browser/computer tasks.
+Modules may expose more than one callable tool.
 It does not select a provider, model, or reasoning effort. Other capabilities
 must be composed explicitly.
 
-## UI-use development candidate
+## Computer control belongs to the host
 
-The main Work root includes
-`amplifier-bundle-ui-use@main#subdirectory=behaviors/ui-use.yaml` once.
-Work-amp-dev inherits it through its existing Work include; it needs no separate
-UI-use configuration. The old `work-ui-use` behavior is a compatibility alias.
-All controller/executor composition belongs in the UI-use bundle, not Work.
+The default Work roots do not load a browser or computer controller, its context,
+or its repository. A host can expose a standalone tool such as Amplifier Reach
+through its public interfaces. Work retains the host's provider, target selection,
+permissions and ordinary tool dispatch; including Work grants no device access.
 
-Ordinary selection is the default. Provider credentials, an installed decision
-package or a registered backend do not opt a surface into decision selection.
-Existing provider configuration owns optional decision endpoints; UI-use selects
-a named backend only when explicitly configured. Browser installation, allowed
-origins and desktop access remain machine/host configuration. No browser opens
-and no model runs at inclusion time; the common behavior installs no browser SDK,
-decision SDK or desktop executor. A host can supply managed or connected browser
-targets; local browser execution uses UI-use's optional `browser` extra. Desktop
-execution remains in canonical computer-use, enabled separately by the host or
-UI-use's `behaviors/computer.yaml`. Adding Work does not grant device access.
-
-UI-use and the runtime dispatch capabilities are coordinated dependencies. Test
-local candidates with explicit source overrides, including `WORK_UI_USE_BUNDLE`
-for composition tests. Publish those dependencies before merging this canonical
-Work include.
+Existing consumers can explicitly include `behaviors/work-ui-use.yaml` as a
+legacy compatibility alias. That opt-in loads UI-use and its guidance; it is not
+part of either default Work root. See [optional decisions and computer tools](docs/DECISION-MODELS.md).
 
 ## Work with Python edit feedback
 
