@@ -16,10 +16,11 @@ Use this source as a conversation's root bundle:
 git+https://github.com/microsoft/amplifier-bundle-work@main#subdirectory=bundle.md
 ```
 
-The bundle and its module sources follow `main`, so host ecosystem updates can
+The bundle and most module sources follow `main`, so host ecosystem updates can
 advance them together. Hosts should stage and validate updates before activation
 and retain the installed revisions for rollback. A local checkout can also be
-selected by its absolute `bundle.md` path.
+selected by its absolute `bundle.md` path. The default edit-feedback behavior
+uses the qualified Python `v0.3.2`, TypeScript `v0.2.0`, and Rust `v0.4.2` releases.
 
 The root contributes tool modules including `apply_patch`, `delegate`,
 `read_transcript`, `load_skill`, managed `bash`, `tool_exec`, `web_search` and `web_fetch`.
@@ -38,20 +39,30 @@ Existing consumers can explicitly include `behaviors/work-ui-use.yaml` as a
 legacy compatibility alias. That opt-in loads UI-use and its guidance; it is not
 part of either default Work root. See [optional decisions and computer tools](docs/DECISION-MODELS.md).
 
-## Work with Python edit feedback
+## Default edit feedback
 
-To see lint, complexity and source-size findings immediately after editing
-Python files, first install the shared checker in the Python environment that
-runs Amplifier. Follow the [Python development bundle's setup instructions](https://github.com/microsoft/amplifier-bundle-python-dev#quick-start).
-In the Amplifier CLI, register this optional root and select it for a chat.
+Default Work includes fast, quiet, advisory feedback after Python,
+TypeScript/JavaScript, and Rust edits through `write_file`, `edit_file`, and
+committed `apply_patch` destinations. Clean edits and non-code files stay silent;
+findings are review prompts, not editing gates or instructions to split cohesive code.
 
-```bash
-amplifier bundle add 'git+https://github.com/microsoft/amplifier-bundle-work@main#subdirectory=bundles/work-python-dev.md'
-amplifier run --bundle work-python-dev
-```
+No external binaries are required. Python automatically uses Ruff when it is on
+PATH, falling back quietly to stdlib complexity and structure checks otherwise.
+TypeScript/JavaScript uses a bounded, approximate structure/complexity scanner;
+Rust checks source size without running Cargo. The default behavior never runs
+Pyright, Node, ESLint, `tsc`, or Cargo. Hook packages declare their matching shared
+checker dependencies, so no separate checker setup is needed in a host that
+installs module dependencies.
 
-The Python development bundle owns the checks, thresholds and exclusions. Clean
-edits stay quiet. The profile keeps Work's configured provider and editing tools.
+`behaviors/work-edit-feedback.yaml` composes the three language behaviors without
+selecting a provider, orchestrator, context manager, or editing tools. Each language
+bundle owns its thresholds and exclusions (defaults: 500 file lines, 100 function
+lines where supported). Override the individual hook's `config.enabled: false` to
+opt out, or its `check_options` to tune advisory policy.
+
+`bundles/work-python-dev.md` is retained as a backwards-compatible alias for
+default Work. Existing `work-python-dev` registrations keep working and now receive
+all three languages, with no duplicate Python hook.
 
 ## Work + Amplifier development
 

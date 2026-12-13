@@ -2,12 +2,11 @@
 bundle:
   name: work-python-dev
   display_name: Work · Python development
-  version: 0.1.0
-  description: Work with fast advisory checks after Python edits.
+  version: 0.2.0
+  description: Compatibility alias for Work, including Python, TypeScript/JavaScript, and Rust edit feedback.
 
 includes:
   - bundle: work:bundle.md
-  - bundle: git+https://github.com/microsoft/amplifier-bundle-python-dev@main#subdirectory=behaviors/python-edit-feedback.yaml
 ---
 
 @work:context/system.md

@@ -64,7 +64,7 @@ wheels = [
 [[package]]
 name = "amplifier-foundation"
 version = "1.0.0"
-source = { git = "https://github.com/microsoft/amplifier-foundation?rev=main#829e4d8e71cfd8ba1813812bf50f90319db9aa40" }
+source = { git = "https://github.com/microsoft/amplifier-foundation?rev=main#1ce10e8f3c5cce6962aeabb49c8957a99c5d1153" }
 dependencies = [
     { name = "amplifier-core" },
     { name = "filelock" },

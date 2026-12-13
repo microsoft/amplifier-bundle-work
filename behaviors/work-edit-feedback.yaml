@@ -1,0 +1,9 @@
+bundle:
+  name: work-edit-feedback
+  version: 0.1.0
+  description: Fast advisory lint, complexity, and structure feedback after Python, TypeScript/JavaScript, and Rust edits.
+
+includes:
+  - bundle: git+https://github.com/microsoft/amplifier-bundle-python-dev@v0.3.2#subdirectory=behaviors/python-edit-feedback.yaml
+  - bundle: git+https://github.com/microsoft/amplifier-bundle-ts-dev@v0.2.0#subdirectory=behaviors/ts-edit-feedback.yaml
+  - bundle: git+https://github.com/microsoft/amplifier-bundle-rust-dev@v0.4.2#subdirectory=behaviors/rust-edit-feedback.yaml
