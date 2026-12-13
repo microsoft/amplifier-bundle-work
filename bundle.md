@@ -2,13 +2,14 @@
 bundle:
   name: work
   display_name: Work
-  version: 0.4.0
+  version: 0.5.0
   description: A small, provider-neutral Work profile for live Amplifier hosts.
 
 includes:
   - bundle: work:bundles/work-session.yaml
   - bundle: work:behaviors/work-skills.yaml
   - bundle: work:behaviors/work-execution.yaml
+  - bundle: work:behaviors/work-edit-feedback.yaml
 
 session:
   orchestrator:
