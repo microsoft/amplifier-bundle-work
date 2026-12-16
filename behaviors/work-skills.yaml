@@ -10,3 +10,4 @@ bundle:
 includes:
   - bundle: work-skills:behaviors/work-skill-library.yaml
   - bundle: git+https://github.com/microsoft/amplifier-bundle-imagegen@main#subdirectory=behaviors/skills.yaml
+  - bundle: git+https://github.com/microsoft/amplifier-bundle-skills@main#subdirectory=behaviors/second-opinion.yaml

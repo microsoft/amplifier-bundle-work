@@ -128,9 +128,10 @@ async def test_optional_images_preserve_provider_and_require_host_configuration(
     skills = next(row for row in preset.tools if row['module'] == 'tool-skills')['config']['skills']
     assert skills == [
         '.amplifier/skills', '.agents/skills', '~/.amplifier/skills', '~/.agents/skills',
-        '@work-skills:skills', '@imagegen:skills',
+        '@work-skills:skills', '@imagegen:skills', '@second-opinion:skills/second-opinion',
     ]
     assert preset.source_base_paths['imagegen'] == root.source_base_paths['imagegen']
+    assert preset.source_base_paths['second-opinion'] == root.source_base_paths['second-opinion']
 
 
 @pytest.mark.asyncio
