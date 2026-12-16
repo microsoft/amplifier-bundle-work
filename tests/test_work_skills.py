@@ -16,6 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_SOURCE = "@work-skills:skills"
 IMAGE_SKILL_SOURCE = "@imagegen:skills"
+SECOND_OPINION_SKILL_SOURCE = "@second-opinion:skills/second-opinion"
 TOOL_SOURCE = (
     "git+https://github.com/microsoft/amplifier-bundle-skills@"
     "main#subdirectory=modules/tool-skills"
@@ -54,10 +55,14 @@ def expected_skills(bundle):
     local = discover_skills(ROOT / "skills")
     image_root = bundle.source_base_paths["imagegen"] / "skills"
     images = discover_skills(image_root)
+    second_opinion_root = bundle.source_base_paths["second-opinion"] / "skills/second-opinion"
+    second_opinion = discover_skills(second_opinion_root)
     assert len(local) == 32
     assert set(images) == {"imagegen"}
+    assert set(second_opinion) == {"second-opinion"}
     assert not set(local) & set(images), "Canonical skills must not be shadowed by Work copies."
-    return {**local, **images}
+    assert not set(local) & set(second_opinion), "Canonical skills must not be shadowed by Work copies."
+    return {**local, **images, **second_opinion}
 
 
 @asynccontextmanager
@@ -101,7 +106,9 @@ async def test_work_roots_compose_skill_namespace_from_unrelated_workspace(
     module = skill_module(bundle)
     assert module["source"] == TOOL_SOURCE
     assert SKILL_SOURCE in module["config"]["skills"]
-    assert module["config"]["skills"][-2:] == [SKILL_SOURCE, IMAGE_SKILL_SOURCE]
+    assert module["config"]["skills"][-3:] == [SKILL_SOURCE, IMAGE_SKILL_SOURCE, SECOND_OPINION_SKILL_SOURCE]
+    if manifest == "bundle.md":
+        assert not any(source.startswith(("git+", "http://", "https://")) for source in module["config"]["skills"])
     assert bundle.source_base_paths["work-skills"] == ROOT
     assert not bundle.providers
     assert bundle.session["orchestrator"]["config"]["background_delegate"] is False
@@ -135,7 +142,8 @@ async def test_skill_behavior_preserves_existing_runtime_provider_and_sources(
     assert {row["module"] for row in result.tools} == {"tool-extra", "tool-skills"}
     assert skill_module(result)["config"]["skills"] == [
         "@existing:skills", ".amplifier/skills", ".agents/skills",
-        "~/.amplifier/skills", "~/.agents/skills", SKILL_SOURCE, IMAGE_SKILL_SOURCE
+        "~/.amplifier/skills", "~/.agents/skills", SKILL_SOURCE, IMAGE_SKILL_SOURCE,
+        SECOND_OPINION_SKILL_SOURCE,
     ]
 
 
@@ -159,7 +167,8 @@ async def test_real_loader_discovers_and_loads_every_shipped_skill(
     expected = expected_skills(bundle)
     skill_files = set((ROOT / "skills").glob("*/SKILL.md"))
     skill_files |= set((bundle.source_base_paths["imagegen"] / "skills").glob("*/SKILL.md"))
-    assert len(expected) == 33, "The complete port must be discoverable, not just present on disk."
+    skill_files.add(bundle.source_base_paths["second-opinion"] / "skills/second-opinion/SKILL.md")
+    assert len(expected) == 34, "The complete port must be discoverable, not just present on disk."
     assert {row.path for row in expected.values()} == skill_files
     async with mounted_skills(
         bundle, tmp_path, visibility=visibility, eager_resolver=eager_resolver
@@ -167,6 +176,9 @@ async def test_real_loader_discovers_and_loads_every_shipped_skill(
         assert set(tool.skills) == (set(expected) if eager_resolver else set())
         assert resolver.resolve(SKILL_SOURCE) == ROOT / "skills"
         assert resolver.resolve(IMAGE_SKILL_SOURCE) == bundle.source_base_paths["imagegen"] / "skills"
+        assert resolver.resolve(SECOND_OPINION_SKILL_SOURCE) == (
+            bundle.source_base_paths["second-opinion"] / "skills/second-opinion"
+        )
         if not eager_resolver:
             coordinator.register_capability("mention_resolver", resolver)
         request = await coordinator.hooks.emit("provider:request", {})
@@ -175,6 +187,8 @@ async def test_real_loader_discovers_and_loads_every_shipped_skill(
         if visibility:
             catalog = request.context_injection or ""
             assert all(name in catalog for name in expected)
+            # Confirm second-opinion keeps a visible description under the 2500-token budget.
+            assert "**second-opinion**:" in catalog
         listing = await tool.execute({"list": True})
         assert listing.success
         for name, metadata in expected.items():
@@ -184,15 +198,18 @@ async def test_real_loader_discovers_and_loads_every_shipped_skill(
             assert result.output["skill_name"] == name
             assert Path(result.output["skill_directory"]) == metadata.path.parent
             assert len(result.output["content"].strip()) > len(name) + 4
+        second_opinion_dir = bundle.source_base_paths["second-opinion"] / "skills/second-opinion"
+        assert (second_opinion_dir / "scripts/resolve_provider.py").is_file()
         # A second request must preserve the same catalog and avoid duplicate paths.
         await coordinator.hooks.emit("provider:request", {})
         assert tool.skills_dirs.count(ROOT / "skills") == 1
         assert tool.skills_dirs.count(bundle.source_base_paths["imagegen"] / "skills") == 1
+        assert tool.skills_dirs.count(second_opinion_dir) == 1
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("first_scope", range(4))
-@pytest.mark.parametrize("name", ["imagegen", "artifact-template-analytics-dashboard"])
+@pytest.mark.parametrize("name", ["imagegen", "second-opinion", "artifact-template-analytics-dashboard"])
 async def test_project_native_and_shared_scopes_precede_user_and_library(
     tmp_path, monkeypatch, first_scope, name
 ):
